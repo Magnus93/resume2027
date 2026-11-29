@@ -1,6 +1,6 @@
-# Private references and the CV built with them
+# Private: references, letter drafts, and everything generated
 .env
 .env.*
 !.env.example
-output/resume-private.*
+private/
 output/

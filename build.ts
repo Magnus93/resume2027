@@ -1,6 +1,6 @@
 /**
- * Builds output/resume.html (and optionally output/resume.pdf) from RESUME.md.
- * Only generated files go in output/; the HTML links to style.css and the portrait in the project root.
+ * Builds output/resume.html (and optionally output/resume.pdf) from cv/RESUME.md.
+ * Only generated files go in output/; the HTML links to style.css and the portrait in cv/.
  *
  *   deno task build    → output/resume.html                (public: for the website)
  *   deno task pdf      → output/resume.html + resume.pdf   (public)
@@ -12,7 +12,7 @@
  * .env.example. The .env files and the private outputs are gitignored, so
  * names and phone numbers never end up in the public files or in git.
  *
- * RESUME.md conventions:
+ * cv/RESUME.md conventions:
  *   Header (everything before the first "## "):
  *     # Name
  *     **Role**  / **City**          → bold lines joined with " · "
@@ -32,12 +32,12 @@
 import MarkdownIt from "npm:markdown-it@14";
 
 const PRIVATE = Deno.args.includes("--private");
-const SOURCE = "RESUME.md";
+const SOURCE = "cv/RESUME.md";
 const ENV_FILE = Deno.args.find((a) => a.startsWith("--env="))?.slice("--env=".length) ?? ".env";
 const OUT_DIR = "output";
 const OUTPUT = `${OUT_DIR}/${PRIVATE ? "resume-private.html" : "resume.html"}`;
 const PDF = `${OUT_DIR}/${PRIVATE ? "resume-private.pdf" : "resume.pdf"}`;
-const ROOT = "../"; // from output/ back to the source files
+const ROOT = "../cv/"; // from output/ to the source files
 
 const md = new MarkdownIt({ html: true, linkify: false, typographer: false });
 const inline = (s: string) => md.renderInline(s.trim());
