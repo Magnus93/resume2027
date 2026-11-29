@@ -1,0 +1,7 @@
+{
+  "tasks": {
+    "build": "deno run --allow-read --allow-write build.ts",
+    "pdf": "deno run --allow-read --allow-write --allow-run build.ts --pdf",
+    "private": "deno run --allow-read --allow-write --allow-run build.ts --private"
+  }
+}
