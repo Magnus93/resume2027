@@ -6,8 +6,6 @@
 
 ---
 
-- magnus.ja.gustafsson@gmail.com
-- 073-578 00 09
 - linkedin.com/in/magnus-g
 - github.com/Magnus93
 - magnusg.net

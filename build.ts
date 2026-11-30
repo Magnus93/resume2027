@@ -4,13 +4,14 @@
  *
  *   deno task build    → output/resume.html                (public: for the website)
  *   deno task pdf      → output/resume.html + resume.pdf   (public)
- *   deno task private  → output/resume-private.html + .pdf (with references, to hand out)
+ *   deno task private  → output/resume-private.html + .pdf (with contact details and references, to hand out)
  *   deno task private --env=.env.fintech             (use another set of references)
  *
- * The private build replaces the body of the "## Referenser" section with the
- * REFERENCE_<n>="..." lines from .env (or the file given with --env=), see
- * .env.example. The .env files and the private outputs are gitignored, so
- * names and phone numbers never end up in the public files or in git.
+ * The private build reads .env (or the file given with --env=), see .env.example:
+ *   CONTACT_EMAIL, CONTACT_PHONE → added first in the header's contact list
+ *   REFERENCE_<n>="..."  → replaces the body of the "## Referenser" section
+ * The .env files and output/ are gitignored, so names and phone numbers never
+ * end up in the public files or in git.
  *
  * cv/RESUME.md conventions:
  *   Header (everything before the first "## "):
@@ -46,24 +47,34 @@ const escape = (s: string) =>
 
 // ---------- Header ----------
 
-function contactLink(text: string): string {
-  const t = text.trim();
-  if (/^\S+@\S+\.\S+$/.test(t)) return `<a href="mailto:${t}">${escape(t)}</a>`;
-  if (/^\+?[\d\s-]{7,}$/.test(t)) {
-    const digits = t.replace(/[^\d+]/g, "");
-    const intl = digits.startsWith("+") ? digits : "+46" + digits.replace(/^0/, "");
-    return `<a href="tel:${intl}">${escape(t)}</a>`;
-  }
-  const href = /^https?:\/\//.test(t) ? t : `https://${t}`;
-  const label = t.replace(/^https?:\/\//, "").replace(/\/$/, "");
+const emailLink = (email: string) => `<a href="mailto:${escape(email)}">${escape(email)}</a>`;
+
+function phoneLink(phone: string): string {
+  const digits = phone.replace(/[^\d+]/g, "");
+  const intl = digits.startsWith("+") ? digits : "+46" + digits.replace(/^0/, ""); // Swedish number
+  return `<a href="tel:${intl}">${escape(phone)}</a>`;
+}
+
+function urlLink(url: string): string {
+  const href = /^https?:\/\//.test(url) ? url : `https://${url}`;
+  const label = url.replace(/^https?:\/\//, "").replace(/\/$/, "");
   return `<a href="${escape(href)}">${escape(label)}</a>`;
 }
 
-function renderHeader(lines: string[]): string {
+/** A contact line in RESUME.md: email, phone, or URL. */
+function contactLink(text: string): string {
+  const t = text.trim();
+  if (/^\S+@\S+\.\S+$/.test(t)) return emailLink(t);
+  if (/^\+?[\d\s-]{7,}$/.test(t)) return phoneLink(t);
+  return urlLink(t);
+}
+
+/** privateLinks: ready-made <a> elements, shown first in the contact list. */
+function renderHeader(lines: string[], privateLinks: string[] = []): string {
   let name = "";
   const roles: string[] = [];
   let portrait = "";
-  const contacts: string[] = [];
+  const links: string[] = [...privateLinks];
   const summary: string[] = [];
 
   for (const raw of lines) {
@@ -74,7 +85,7 @@ function renderHeader(lines: string[]): string {
     else if ((m = line.match(/^\*\*(.+)\*\*$/))) roles.push(m[1].trim());
     else if ((m = line.match(/^!\[(.*)\]\((.+)\)$/))) {
       portrait = `<img class="portrait" src="${escape(ROOT + m[2].replace(/^\.\//, ""))}" alt="${escape(m[1])}">`;
-    } else if ((m = line.match(/^- (.+)$/))) contacts.push(m[1]);
+    } else if ((m = line.match(/^- (.+)$/))) links.push(contactLink(m[1]));
     else summary.push(line);
   }
 
@@ -83,7 +94,7 @@ function renderHeader(lines: string[]): string {
       <h1>${escape(name)}</h1>
       <p class="role">${roles.map(inline).join(" · ")}</p>
       <ul class="contact">
-${contacts.map((c) => `        <li>${contactLink(c)}</li>`).join("\n")}
+${links.map((l) => `        <li>${l}</li>`).join("\n")}
       </ul>
     </div>
     ${portrait}
@@ -202,10 +213,12 @@ ${entries.map((e) => e.html).join("\n\n")}
 
 // ---------- Document ----------
 
-function build(source: string, privateReferences?: string): string {
+type Private = { links: string[]; references: string };
+
+function build(source: string, priv?: Private): string {
   const lines = source.replace(/\r\n/g, "\n").split("\n");
   const firstSection = lines.findIndex((l) => l.startsWith("## "));
-  const header = renderHeader(lines.slice(0, firstSection));
+  const header = renderHeader(lines.slice(0, firstSection), priv?.links);
   const name = (lines.find((l) => l.startsWith("# ")) ?? "# CV").slice(2).trim();
 
   const sections: string[] = [];
@@ -214,8 +227,8 @@ function build(source: string, privateReferences?: string): string {
     const next = lines.findIndex((l, j) => j > i && l.startsWith("## "));
     const end = next === -1 ? lines.length : next;
     const title = lines[i].slice(3).trim();
-    const body = privateReferences !== undefined && title.toLowerCase().startsWith("referens")
-      ? privateReferences.split("\n")
+    const body = priv && title.toLowerCase().startsWith("referens")
+      ? priv.references.split("\n")
       : lines.slice(i + 1, end);
     sections.push(renderSection(title, body));
     i = next === -1 ? lines.length : next;
@@ -267,21 +280,39 @@ async function printPdf(htmlPath: string, pdfPath: string) {
   Deno.exit(1);
 }
 
-/** Reads REFERENCE_<n>="..." lines from an env file, in numeric order, one paragraph each. */
-async function readReferences(path: string): Promise<string> {
-  const refs = [...(await Deno.readTextFile(path)).matchAll(/^\s*REFERENCE_(\d+)\s*=\s*(.*)$/gm)]
-    .map((m) => ({ n: Number(m[1]), text: m[2].trim().replace(/^(["'])(.*)\1$/, "$2") }))
+const unquote = (v: string) => v.trim().replace(/^(["'])(.*)\1$/, "$2");
+
+/** The value of KEY="..." in env-file text, if set. */
+function value(env: string, key: string): string | undefined {
+  const m = env.match(new RegExp(`^\\s*${key}\\s*=\\s*(.*)$`, "m"));
+  return m && unquote(m[1]) ? unquote(m[1]) : undefined;
+}
+
+/** The PREFIX_<n>="..." values in env-file text, in numeric order. */
+function numbered(env: string, prefix: string): string[] {
+  return [...env.matchAll(new RegExp(`^\\s*${prefix}_(\\d+)\\s*=\\s*(.*)$`, "gm"))]
+    .map((m) => ({ n: Number(m[1]), text: unquote(m[2]) }))
     .sort((a, b) => a.n - b.n)
     .map((r) => r.text);
-  if (refs.length === 0) {
+}
+
+async function readPrivate(path: string): Promise<Private> {
+  const env = await Deno.readTextFile(path);
+  const email = value(env, "CONTACT_EMAIL");
+  const phone = value(env, "CONTACT_PHONE");
+  const references = numbered(env, "REFERENCE");
+  if (references.length === 0) {
     console.error(`No REFERENCE_<n> lines in ${path} (see .env.example).`);
     Deno.exit(1);
   }
-  return refs.join("\n\n");
+  return {
+    links: [...(email ? [emailLink(email)] : []), ...(phone ? [phoneLink(phone)] : [])],
+    references: references.join("\n\n"),
+  };
 }
 
-const privateReferences = PRIVATE ? await readReferences(ENV_FILE) : undefined;
-const html = build(await Deno.readTextFile(SOURCE), privateReferences);
+const priv = PRIVATE ? await readPrivate(ENV_FILE) : undefined;
+const html = build(await Deno.readTextFile(SOURCE), priv);
 await Deno.mkdir(OUT_DIR, { recursive: true });
 await Deno.writeTextFile(OUTPUT, html);
 console.log(`Wrote ${OUTPUT}`);

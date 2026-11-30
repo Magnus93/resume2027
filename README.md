@@ -11,7 +11,7 @@ cv/
   style.css            layout for screen and print (A4)
   magnus_portrait.jpg
 build.ts               Markdown → HTML (+ PDF via headless Chromium)
-.env.example           template for the private references
+.env.example           template for the private contact details and references
 output/                generated files (gitignored)
 private/               letter drafts and other personal notes (gitignored)
 ```
@@ -23,16 +23,19 @@ Requires [Deno](https://deno.com). Making the PDF also requires Chromium or Chro
 ```sh
 deno task build     # output/resume.html
 deno task pdf       # output/resume.html + resume.pdf
-deno task private   # output/resume-private.html + .pdf, with references
+deno task private   # output/resume-private.html + .pdf, with contact details and references
 ```
 
 ## Public and private versions
 
-The public CV says "Referenser lämnas på begäran." The private version replaces
-that section with the references from `.env`:
+The public CV has no email or phone number, and says "Referenser lämnas på
+begäran." The private version, the one to hand out, adds both from `.env`:
+
+- `CONTACT_EMAIL`, `CONTACT_PHONE`: my own email and phone, shown first in the header
+- `REFERENCE_<n>`: the references, replacing "Referenser lämnas på begäran."
 
 ```sh
-cp .env.example .env   # then fill in names and phone numbers
+cp .env.example .env   # then fill in contact details and references
 deno task private
 ```
 
