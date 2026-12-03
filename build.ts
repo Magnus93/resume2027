@@ -1,20 +1,28 @@
 /**
- * Builds the CV in Swedish (cv/RESUME.md) and English (cv/RESUME.en.md) into output/.
- * Only generated files go in output/; the HTML links to style.css and the portrait in cv/.
+ * Builds the CV in Swedish (cv/RESUME.md) and English (cv/RESUME.en.md) as a
+ * self-contained site: output/public/ is what cv.magnusg.net serves (Cloudflare Pages).
  *
- *   deno task build    → output/resume-sv.html, resume-en.html             (public: for the website)
- *   deno task pdf      → the same + .pdf                                   (public)
- *   deno task private  → output/resume-sv-private.html + .pdf, and -en-   (with contact details and references, to hand out)
+ *   output/public/
+ *     _redirects                     / → /en/
+ *     style.css, magnus_portrait.jpg copied from cv/
+ *     en/index.html, en/Magnus-Gustafsson-CV.pdf
+ *     sv/index.html, sv/Magnus-Gustafsson-CV.pdf
+ *
+ *   deno task build    → output/public/  (HTML only)
+ *   deno task pdf      → output/public/  (HTML + PDF; run this before committing)
+ *   deno task private  → output/private/ (same layout, with contact details and references, to hand out)
  *   deno task pdf --lang=en                          (only one language: sv or en)
  *   deno task private --env=.env.fintech             (use another set of references)
+ *
+ * Each page links to the other language and to its own PDF (on screen only, not in print).
  *
  * The private build reads .env (or the file given with --env=), see .env.example:
  *   CONTACT_EMAIL, CONTACT_PHONE → added first in the header's contact list
  *   REFERENCE_<n>="..."          → replaces the body of the "## Referenser"/"## References" section
  * Any of these can be given per language with a suffix, e.g. CONTACT_PHONE_EN or
  * REFERENCE_EN_<n>; without one, the plain value is used for every language.
- * The .env files and output/ are gitignored, so names and phone numbers never
- * end up in the public files or in git.
+ * The .env files and output/private/ are gitignored, so names and phone numbers
+ * never end up in the public files or in git.
  *
  * cv/RESUME.md conventions:
  *   Header (everything before the first "## "):
@@ -37,14 +45,20 @@ import MarkdownIt from "npm:markdown-it@14";
 
 const SOURCES = { sv: "cv/RESUME.md", en: "cv/RESUME.en.md" } as const;
 type Lang = keyof typeof SOURCES;
+const DEFAULT_LANG: Lang = "en"; // where / redirects to
+const PDF_NAME = "Magnus-Gustafsson-CV.pdf";
+const LANG_NAME: Record<Lang, string> = { sv: "Svenska", en: "English" };
+const PDF_LABEL: Record<Lang, string> = { sv: "Ladda ner PDF", en: "Download PDF" };
 
 const arg = (name: string) => Deno.args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const PRIVATE = Deno.args.includes("--private");
 const PDF = Deno.args.includes("--pdf") || PRIVATE;
 const ENV_FILE = arg("env") ?? ".env";
 const LANGS = (arg("lang")?.split(",") ?? Object.keys(SOURCES)) as Lang[];
-const OUT_DIR = "output";
-const ROOT = "../cv/"; // from output/ to the source files
+const OUT_DIR = PRIVATE ? "output/private" : "output/public";
+const ROOT = "../"; // from OUT_DIR/<lang>/ to the shared files in OUT_DIR
+const ASSETS = ["cv/style.css"]; // copied into OUT_DIR; the portrait is added when the header is parsed
+const basename = (path: string) => path.split("/").pop()!;
 
 for (const lang of LANGS) {
   if (!(lang in SOURCES)) {
@@ -99,7 +113,9 @@ function renderHeader(lines: string[], privateLinks: string[] = []): string {
     if ((m = line.match(/^# (.+)$/))) name = m[1].trim();
     else if ((m = line.match(/^\*\*(.+)\*\*$/))) roles.push(m[1].trim());
     else if ((m = line.match(/^!\[(.*)\]\((.+)\)$/))) {
-      portrait = `<img class="portrait" src="${escape(ROOT + m[2].replace(/^\.\//, ""))}" alt="${escape(m[1])}">`;
+      const src = `cv/${m[2].replace(/^\.\//, "")}`;
+      if (!ASSETS.includes(src)) ASSETS.push(src);
+      portrait = `<img class="portrait" src="${escape(ROOT + basename(src))}" alt="${escape(m[1])}">`;
     } else if ((m = line.match(/^- (.+)$/))) links.push(contactLink(m[1]));
     else summary.push(line);
   }
@@ -228,6 +244,20 @@ ${entries.map((e) => e.html).join("\n\n")}
 
 // ---------- Document ----------
 
+/** Links to the other languages and to this page's PDF. Hidden in print. */
+function renderNav(lang: Lang): string {
+  const others = (Object.keys(SOURCES) as Lang[]).filter((l) => l !== lang);
+  const links = [
+    // index.html spelled out so the links also work when opening the files locally
+    ...others.map((l) => `<a href="../${l}/index.html" hreflang="${l}" lang="${l}">${LANG_NAME[l]}</a>`),
+    `<a href="${PDF_NAME}" download>${PDF_LABEL[lang]}</a>`,
+  ];
+  return `<nav class="doc-nav screen-only">${links.join(" · ")}</nav>`;
+}
+
+/** Cloudflare Pages redirects: the bare domain opens the default language. */
+const redirects = `/ /${DEFAULT_LANG}/ 302\n`;
+
 type Private = { links: string[]; references: string };
 
 function build(source: string, lang: Lang, priv?: Private): string {
@@ -258,6 +288,7 @@ function build(source: string, lang: Lang, priv?: Private): string {
 <link rel="stylesheet" href="${ROOT}style.css">
 </head>
 <body>
+${renderNav(lang)}
 <main class="page">
 
 ${header}
@@ -332,11 +363,14 @@ async function readPrivate(path: string, lang: Lang): Promise<Private> {
 // ---------- Main ----------
 
 await Deno.mkdir(OUT_DIR, { recursive: true });
+if (!PRIVATE) await Deno.writeTextFile(`${OUT_DIR}/_redirects`, redirects);
 
 for (const lang of LANGS) {
-  const base = `${OUT_DIR}/resume-${lang}${PRIVATE ? "-private" : ""}`;
+  const dir = `${OUT_DIR}/${lang}`;
+  await Deno.mkdir(dir, { recursive: true });
   const priv = PRIVATE ? await readPrivate(ENV_FILE, lang) : undefined;
-  await Deno.writeTextFile(`${base}.html`, build(await Deno.readTextFile(SOURCES[lang]), lang, priv));
-  console.log(`Wrote ${base}.html`);
-  if (PDF) await printPdf(await Deno.realPath(`${base}.html`), `${Deno.cwd()}/${base}.pdf`);
+  await Deno.writeTextFile(`${dir}/index.html`, build(await Deno.readTextFile(SOURCES[lang]), lang, priv));
+  console.log(`Wrote ${dir}/index.html`);
+  for (const asset of ASSETS) await Deno.copyFile(asset, `${OUT_DIR}/${basename(asset)}`);
+  if (PDF) await printPdf(await Deno.realPath(`${dir}/index.html`), `${Deno.cwd()}/${dir}/${PDF_NAME}`);
 }

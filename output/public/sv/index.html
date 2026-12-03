@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magnus Gustafsson – CV</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav class="doc-nav screen-only"><a href="../en/index.html" hreflang="en" lang="en">English</a> · <a href="Magnus-Gustafsson-CV.pdf" download>Ladda ner PDF</a></nav>
+<main class="page">
+
+  <header>
+    <div>
+      <h1>Magnus Gustafsson</h1>
+      <p class="role">Mjukvaruutvecklare · Uppsala</p>
+      <ul class="contact">
+        <li><a href="https://linkedin.com/in/magnus-g">linkedin.com/in/magnus-g</a></li>
+        <li><a href="https://github.com/Magnus93">github.com/Magnus93</a></li>
+        <li><a href="https://magnusg.net">magnusg.net</a></li>
+      </ul>
+    </div>
+    <img class="portrait" src="../magnus_portrait.jpg" alt="Magnus Gustafsson">
+  </header>
+
+  <p class="summary">
+    Fullstack-utvecklare med nästan sex års erfarenhet från fintech, med både utgivning av kort och inlösen av kortbetalningar. Arbetar främst i TypeScript, med webbkomponenter och serverless på Cloudflare och GCP. Har sedan 2018 utvecklat open source-verktyget StochSD, som används i undervisning och forskning.
+  </p>
+
+  <section>
+    <h2>Erfarenhet</h2>
+
+    <article class="entry">
+      <div class="entry-head">
+        <h3>Mjukvaruutvecklare <span class="org">· Pax2pay</span></h3>
+        <span class="meta">Januari 2024 – nu · Uppsala</span>
+      </div>
+      <p class="about">Fintech och licensierat e-money-institut (EMI) som utfärdar betalkort åt resebyråer på nätet (OTA:er), som använder korten för att betala hotell och flygbolag. Litet bolag där utvecklarna har brett ansvar.</p>
+      <ul>
+        <li>I det kundnära teamet: utvecklade kunddashboarden i StencilJS och arbetade med Java-backend i Spring Boot. Föreslog förbättringar och nya funktioner tillsammans med produktägaren utifrån den feedback från stackholders.</li>
+        <li>Bytte till ledger-teamet (e-money) för att förstärka det när backend skulle byggas om från grunden med en ny arkitektur. Var med och byggde den nya backend på Cloudflare Workers, i ett team med fem utvecklare, och flyttade mer data till SQL från en egenbyggd lagring ovanpå Durable Objects. Byggde även den interna dashboarden i StencilJS.</li>
+        <li>Hjälpte till att sätta upp Postgres-databaser med read-replicas i GCP, med åtkomst via utvecklarnas egna företagskonton.</li>
+      </ul>
+      <ul class="tags">
+        <li>TypeScript</li><li>StencilJS</li><li>Cloudflare Workers</li><li>Durable Objects</li><li>Java</li><li>Spring Boot</li><li>Postgres</li><li>GCP</li>
+      </ul>
+    </article>
+
+    <article class="entry">
+      <div class="entry-head">
+        <h3>Mjukvaruutvecklare <span class="org">· Intergiro</span></h3>
+        <span class="meta">Mars 2021 – januari 2024 · Uppsala</span>
+      </div>
+      <p class="about">Fintech inom betalningar. Jag arbetade inom inlösen av kortbetalningar (acquiring) åt betaltjänstleverantörer, payment gateways och e-handlare. Små utvecklingsteam med stort ansvar per person.</p>
+      <ul>
+        <li>Var den kollegorna vände sig till med frågor om frontend, och byggde mycket av gränssnitten i StencilJS.</li>
+        <li>Tog över som final reviewer av PR:er och skötte en del deployments när chefen var borta en längre tid.</li>
+        <li>Var tillfälligt Scrum master och höll i sprintplanering och sprintmöten.</li>
+        <li>Hjälpte en kund att integrera mot plattformen och samarbetade med data analytics, QA och DevOps.</li>
+        <li>Introducerade nyanställda i kodbasen.</li>
+        <li>Bidrog till egna open source-bibliotek i TypeScript (isoly, tidily, smoothly, cloudly-http, cloudly-router) som användes i produktion.</li>
+      </ul>
+      <ul class="tags">
+        <li>TypeScript</li><li>StencilJS</li><li>Cloudflare Workers</li><li>Azure Functions</li>
+      </ul>
+    </article>
+  </section>
+
+  <section>
+    <h2>Projekt</h2>
+
+    <article class="entry">
+      <div class="entry-head">
+        <h3>StochSD <span class="org">· open source-verktyg för stokastisk simulering</span></h3>
+        <span class="meta">2018 – nu · Uppsala · <a href="https://stochsd.sourceforge.io/">stochsd.sourceforge.io</a></span>
+      </div>
+      <p class="about">Anställd somrarna 2018–2019 och apr–dec 2020 (delvis finansierat av Karolinska Institutet), därefter vidareutveckling på fritiden</p>
+      <ul>
+        <li>En av huvudutvecklarna av ett visuellt open source-verktyg för simulering av dynamiska och stokastiska modeller. Det har laddats ner över 4 000 gånger i 90 länder och används i undervisning vid SLU.</li>
+        <li>Kodbasen låg till grund för <a href="https://github.com/saeed-langarudi/systemika-studio#license-and-provenance">Systemika Studio</a>, ett open source-verktyg för undervisning i systemdynamik från University of Bergen.</li>
+        <li>Examensarbete: <a href="https://urn.kb.se/resolve?urn=urn:nbn:se:uu:diva-426227"><em>Evaluation of StochSD for Epidemic Modelling…</em></a> (2020). Validerade StochSD genom att jämföra en epidemimodell mot en agentbaserad modell över 10 000 körningar.</li>
+        <li>Medförfattare till den vetenskapliga artikeln <a href="https://doi.org/10.4236/ojmsi.2022.102012"><em>StochSD: A Full Potential CSS Language…</em></a>, Open Journal of Modelling and Simulation, 2022.</li>
+        <li>Byggde projektets webbplats i React.</li>
+      </ul>
+      <ul class="tags">
+        <li>JavaScript</li><li>NW.js</li><li>HTML</li><li>CSS</li><li>React</li>
+      </ul>
+    </article>
+  </section>
+
+  <section class="compact">
+    <h2>Tidigare erfarenhet</h2>
+
+    <article class="entry">
+      <div class="entry-head">
+        <h3>Labbassistent <span class="org">· Uppsala universitet</span></h3>
+        <span class="meta">2016 – 2018 (deltid)</span>
+      </div>
+      <ul>
+        <li>Handledde studenter i C, Matlab, Java, Haskell</li>
+      </ul>
+    </article>
+
+    <article class="entry">
+      <div class="entry-head">
+        <h3>3D-grafiker <span class="org">· Animech</span></h3>
+        <span class="meta">Sommaren 2017 · Uppsala</span>
+      </div>
+      <ul>
+        <li>Gjorde 3D-modeller till interaktiva produktvisualiseringar (3ds Max, Photoshop, Unity3D, Unreal Engine, PlayCanvas).</li>
+      </ul>
+    </article>
+
+    <article class="entry">
+      <div class="entry-head">
+        <h3>3D-grafiker <span class="org">· Easy-Laser</span></h3>
+        <span class="meta">Mars – augusti 2015 · Göteborg</span>
+      </div>
+      <ul>
+        <li>LIA-praktik som ledde till sommarjobb. Gjorde 3D-grafiken i gränssnittet till Easy-Lasers system för axeluppriktning, i ett Scrum-team med utvecklare (3ds Max, Unity3D).</li>
+      </ul>
+    </article>
+  </section>
+
+  <section class="compact">
+    <h2>Utbildning</h2>
+
+    <article class="entry">
+      <div class="entry-head">
+        <h3>Civilingenjör i informationsteknologi <span class="org">· Uppsala universitet</span></h3>
+        <span class="meta">2015 – 2020</span>
+      </div>
+
+    </article>
+
+    <article class="entry">
+      <div class="entry-head">
+        <h3>Computer Graphics Design <span class="org">· YRGO (Yrkeshögskola)</span></h3>
+        <span class="meta">2013 – 2015 · Göteborg</span>
+      </div>
+      <p>3D-grafik och animation. Här började jag programmera, i C# och Unity3D.</p>
+    </article>
+  </section>
+
+  <section>
+    <h2>Färdigheter</h2>
+    <dl class="skills">
+      <dt>Språk</dt><dd>TypeScript, JavaScript, Java, Python</dd>
+      <dt>Frontend</dt><dd>StencilJS, React, HTML, CSS</dd>
+      <dt>Backend &amp; moln</dt><dd>Cloudflare Workers, Durable Objects, GCP, Azure Functions, Postgres</dd>
+      <dt>Arbetssätt &amp; verktyg</dt><dd>Git, Scrum, kodgranskning</dd>
+    </dl>
+  </section>
+
+  <section class="reference">
+    <h2>Referenser</h2>
+    <p>Referenser lämnas på begäran.</p>
+  </section>
+
+</main>
+</body>
+</html>

@@ -13,7 +13,9 @@ cv/
   magnus_portrait.jpg
 build.ts               Markdown → HTML (+ PDF via headless Chromium)
 .env.example           template for the private contact details and references
-output/                generated files (gitignored)
+output/
+  public/              the website, served at cv.magnusg.net
+  private/             the same with contact details and references (gitignored)
 private/               letter drafts and other personal notes (gitignored)
 ```
 
@@ -22,12 +24,25 @@ private/               letter drafts and other personal notes (gitignored)
 Requires [Deno](https://deno.com). Making the PDF also requires Chromium or Chrome.
 
 ```sh
-deno task build     # output/resume-sv.html, resume-en.html
-deno task pdf       # the same + .pdf
-deno task private   # output/resume-sv-private.html + .pdf, and the same for en
+deno task build     # output/public/, HTML only
+deno task pdf       # output/public/, HTML + PDF (run before committing)
+deno task private   # output/private/, with contact details and references
 ```
 
-Every task builds both languages. Add `--lang=sv` or `--lang=en` to build just one:
+Every task builds both languages into the same layout:
+
+```
+output/public/
+  _redirects                     / → /en/ (Cloudflare Pages)
+  style.css, magnus_portrait.jpg copied from cv/
+  en/index.html, en/Magnus-Gustafsson-CV.pdf
+  sv/index.html, sv/Magnus-Gustafsson-CV.pdf
+```
+
+On screen, each page links to the other language and to its own PDF. The links
+are hidden when printing.
+
+Add `--lang=sv` or `--lang=en` to build just one:
 
 ```sh
 deno task pdf --lang=en
@@ -53,7 +68,8 @@ deno task private
 
 To keep several sets of references, put each in its own `.env.<name>` file and
 build with `deno task private --env=.env.<name>`. The `.env` files, `private/`
-and `output/` are all gitignored, so names and phone numbers never end up in git.
+and `output/private/` are all gitignored, so names and phone numbers
+never end up in git.
 
 ## Writing the CV
 
@@ -71,3 +87,12 @@ and `output/` are all gitignored, so names and phone numbers never end up in git
 | `*italic line*`              | short description of the company or project |
 | `` `Tag` `Tag` ``            | row of tags                                 |
 | `- **Label:** value`         | definition list (e.g. skills)               |
+
+## Hosting
+
+`output/public/` is committed and deployed as it is with Cloudflare Pages, at
+`cv.magnusg.net`. There is no build step on Cloudflare: build locally with
+`deno task pdf`, commit and push.
+
+- Build command: none
+- Build output directory: `output/public`
