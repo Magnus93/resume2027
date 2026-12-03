@@ -1,6 +1,6 @@
 /**
  * Builds the CV in Swedish (cv/RESUME.md) and English (cv/RESUME.en.md) as a
- * self-contained site: output/public/ is what cv.magnusg.net serves (Cloudflare Pages).
+ * self-contained site: output/public/ is what cv.magnusg.net serves (Cloudflare Workers, see wrangler.jsonc).
  *
  *   output/public/
  *     _redirects                     / → /en/
@@ -255,7 +255,7 @@ function renderNav(lang: Lang): string {
   return `<nav class="doc-nav screen-only">${links.join(" · ")}</nav>`;
 }
 
-/** Cloudflare Pages redirects: the bare domain opens the default language. */
+/** Cloudflare redirects: the bare domain opens the default language. */
 const redirects = `/ /${DEFAULT_LANG}/ 302\n`;
 
 type Private = { links: string[]; references: string };

@@ -12,6 +12,7 @@ cv/
   style.css            layout for screen and print (A4)
   magnus_portrait.jpg
 build.ts               Markdown → HTML (+ PDF via headless Chromium)
+wrangler.jsonc         Cloudflare config: serves output/public at cv.magnusg.net
 .env.example           template for the private contact details and references
 output/
   public/              the website, served at cv.magnusg.net
@@ -33,7 +34,7 @@ Every task builds both languages into the same layout:
 
 ```
 output/public/
-  _redirects                     / → /en/ (Cloudflare Pages)
+  _redirects                     / → /en/
   style.css, magnus_portrait.jpg copied from cv/
   en/index.html, en/Magnus-Gustafsson-CV.pdf
   sv/index.html, sv/Magnus-Gustafsson-CV.pdf
@@ -90,9 +91,10 @@ never end up in git.
 
 ## Hosting
 
-`output/public/` is committed and deployed as it is with Cloudflare Pages, at
-`cv.magnusg.net`. There is no build step on Cloudflare: build locally with
-`deno task pdf`, commit and push.
+`output/public/` is committed and served as static files by Cloudflare Workers at
+`cv.magnusg.net`, configured in `wrangler.jsonc`. There is no build step on
+Cloudflare: build locally with `deno task pdf`, then commit and push.
 
+- Path: `/`
 - Build command: none
-- Build output directory: `output/public`
+- Deploy command: `npx wrangler deploy`
