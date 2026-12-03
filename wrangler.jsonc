@@ -1,7 +1,7 @@
 // Cloudflare Workers: serves the static site in output/public at cv.magnusg.net.
 // No build step on Cloudflare: build locally with `deno task pdf`, commit and push.
 {
-  "name": "cv",
+  "name": "resume2027",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./output/public" }
 }
