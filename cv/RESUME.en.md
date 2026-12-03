@@ -79,7 +79,7 @@ March – August 2015, Gothenburg
 - **Languages:** TypeScript, JavaScript, Java, Python
 - **Frontend:** StencilJS, React, HTML, CSS
 - **Backend & cloud:** Cloudflare Workers, Durable Objects, GCP, Azure Functions, Postgres
-- **Practices & tools:** Git, Scrum, code review
+- **Practices & tools:** Git, Scrum, code review, AI-assisted development (Claude Code)
 
 ## References
 

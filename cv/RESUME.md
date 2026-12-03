@@ -79,7 +79,7 @@ Mars – augusti 2015, Göteborg
 - **Språk:** TypeScript, JavaScript, Java, Python
 - **Frontend:** StencilJS, React, HTML, CSS
 - **Backend & moln:** Cloudflare Workers, Durable Objects, GCP, Azure Functions, Postgres
-- **Arbetssätt & verktyg:** Git, Scrum, kodgranskning
+- **Arbetssätt & verktyg:** Git, Scrum, kodgranskning, AI-assisterad utveckling (Claude Code)
 
 ## Referenser
 
