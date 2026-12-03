@@ -1,15 +1,18 @@
 /**
- * Builds output/resume.html (and optionally output/resume.pdf) from cv/RESUME.md.
+ * Builds the CV in Swedish (cv/RESUME.md) and English (cv/RESUME.en.md) into output/.
  * Only generated files go in output/; the HTML links to style.css and the portrait in cv/.
  *
- *   deno task build    → output/resume.html                (public: for the website)
- *   deno task pdf      → output/resume.html + resume.pdf   (public)
- *   deno task private  → output/resume-private.html + .pdf (with contact details and references, to hand out)
+ *   deno task build    → output/resume-sv.html, resume-en.html             (public: for the website)
+ *   deno task pdf      → the same + .pdf                                   (public)
+ *   deno task private  → output/resume-sv-private.html + .pdf, and -en-   (with contact details and references, to hand out)
+ *   deno task pdf --lang=en                          (only one language: sv or en)
  *   deno task private --env=.env.fintech             (use another set of references)
  *
  * The private build reads .env (or the file given with --env=), see .env.example:
  *   CONTACT_EMAIL, CONTACT_PHONE → added first in the header's contact list
- *   REFERENCE_<n>="..."  → replaces the body of the "## Referenser" section
+ *   REFERENCE_<n>="..."          → replaces the body of the "## Referenser"/"## References" section
+ * Any of these can be given per language with a suffix, e.g. CONTACT_PHONE_EN or
+ * REFERENCE_EN_<n>; without one, the plain value is used for every language.
  * The .env files and output/ are gitignored, so names and phone numbers never
  * end up in the public files or in git.
  *
@@ -32,13 +35,25 @@
 // @ts-types="npm:@types/markdown-it@14"
 import MarkdownIt from "npm:markdown-it@14";
 
+const SOURCES = { sv: "cv/RESUME.md", en: "cv/RESUME.en.md" } as const;
+type Lang = keyof typeof SOURCES;
+
+const arg = (name: string) => Deno.args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const PRIVATE = Deno.args.includes("--private");
-const SOURCE = "cv/RESUME.md";
-const ENV_FILE = Deno.args.find((a) => a.startsWith("--env="))?.slice("--env=".length) ?? ".env";
+const PDF = Deno.args.includes("--pdf") || PRIVATE;
+const ENV_FILE = arg("env") ?? ".env";
+const LANGS = (arg("lang")?.split(",") ?? Object.keys(SOURCES)) as Lang[];
 const OUT_DIR = "output";
-const OUTPUT = `${OUT_DIR}/${PRIVATE ? "resume-private.html" : "resume.html"}`;
-const PDF = `${OUT_DIR}/${PRIVATE ? "resume-private.pdf" : "resume.pdf"}`;
 const ROOT = "../cv/"; // from output/ to the source files
+
+for (const lang of LANGS) {
+  if (!(lang in SOURCES)) {
+    console.error(`Unknown language "${lang}". Use --lang=${Object.keys(SOURCES).join(" or --lang=")}.`);
+    Deno.exit(1);
+  }
+}
+
+const isReferences = (title: string) => /^referen/i.test(title); // "Referenser" or "References"
 
 const md = new MarkdownIt({ html: true, linkify: false, typographer: false });
 const inline = (s: string) => md.renderInline(s.trim());
@@ -196,7 +211,7 @@ function renderSection(title: string, lines: string[]): string {
     const inner = isDefList
       ? `    <dl class="skills">\n${defs.map((d) => `      <dt>${inline(d[1])}</dt><dd>${inline(d[2])}</dd>`).join("\n")}\n    </dl>`
       : md.render(body).trim().split("\n").map((l) => "    " + l).join("\n");
-    const cls = title.toLowerCase().startsWith("referens") ? ` class="reference"` : "";
+    const cls = isReferences(title) ? ` class="reference"` : "";
     return `  <section${cls}>\n    <h2>${inline(title)}</h2>\n${inner}\n  </section>`;
   }
 
@@ -215,7 +230,7 @@ ${entries.map((e) => e.html).join("\n\n")}
 
 type Private = { links: string[]; references: string };
 
-function build(source: string, priv?: Private): string {
+function build(source: string, lang: Lang, priv?: Private): string {
   const lines = source.replace(/\r\n/g, "\n").split("\n");
   const firstSection = lines.findIndex((l) => l.startsWith("## "));
   const header = renderHeader(lines.slice(0, firstSection), priv?.links);
@@ -227,7 +242,7 @@ function build(source: string, priv?: Private): string {
     const next = lines.findIndex((l, j) => j > i && l.startsWith("## "));
     const end = next === -1 ? lines.length : next;
     const title = lines[i].slice(3).trim();
-    const body = priv && title.toLowerCase().startsWith("referens")
+    const body = priv && isReferences(title)
       ? priv.references.split("\n")
       : lines.slice(i + 1, end);
     sections.push(renderSection(title, body));
@@ -235,7 +250,7 @@ function build(source: string, priv?: Private): string {
   }
 
   return `<!doctype html>
-<html lang="sv">
+<html lang="${lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -271,7 +286,7 @@ async function printPdf(htmlPath: string, pdfPath: string) {
         stdout: "null",
         stderr: "null",
       }).output();
-      if (success) return console.log(`Wrote ${PDF} (via ${bin})`);
+      if (success) return console.log(`Wrote ${pdfPath.slice(Deno.cwd().length + 1)} (via ${bin})`);
     } catch (e) {
       if (!(e instanceof Deno.errors.NotFound)) throw e;
     }
@@ -296,11 +311,14 @@ function numbered(env: string, prefix: string): string[] {
     .map((r) => r.text);
 }
 
-async function readPrivate(path: string): Promise<Private> {
+/** Reads the private details for one language: KEY_<LANG> if set, otherwise KEY. */
+async function readPrivate(path: string, lang: Lang): Promise<Private> {
   const env = await Deno.readTextFile(path);
-  const email = value(env, "CONTACT_EMAIL");
-  const phone = value(env, "CONTACT_PHONE");
-  const references = numbered(env, "REFERENCE");
+  const L = lang.toUpperCase();
+  const email = value(env, `CONTACT_EMAIL_${L}`) ?? value(env, "CONTACT_EMAIL");
+  const phone = value(env, `CONTACT_PHONE_${L}`) ?? value(env, "CONTACT_PHONE");
+  const localRefs = numbered(env, `REFERENCE_${L}`);
+  const references = localRefs.length ? localRefs : numbered(env, "REFERENCE");
   if (references.length === 0) {
     console.error(`No REFERENCE_<n> lines in ${path} (see .env.example).`);
     Deno.exit(1);
@@ -311,12 +329,14 @@ async function readPrivate(path: string): Promise<Private> {
   };
 }
 
-const priv = PRIVATE ? await readPrivate(ENV_FILE) : undefined;
-const html = build(await Deno.readTextFile(SOURCE), priv);
-await Deno.mkdir(OUT_DIR, { recursive: true });
-await Deno.writeTextFile(OUTPUT, html);
-console.log(`Wrote ${OUTPUT}`);
+// ---------- Main ----------
 
-if (Deno.args.includes("--pdf") || PRIVATE) {
-  await printPdf(await Deno.realPath(OUTPUT), `${Deno.cwd()}/${PDF}`);
+await Deno.mkdir(OUT_DIR, { recursive: true });
+
+for (const lang of LANGS) {
+  const base = `${OUT_DIR}/resume-${lang}${PRIVATE ? "-private" : ""}`;
+  const priv = PRIVATE ? await readPrivate(ENV_FILE, lang) : undefined;
+  await Deno.writeTextFile(`${base}.html`, build(await Deno.readTextFile(SOURCES[lang]), lang, priv));
+  console.log(`Wrote ${base}.html`);
+  if (PDF) await printPdf(await Deno.realPath(`${base}.html`), `${Deno.cwd()}/${base}.pdf`);
 }
